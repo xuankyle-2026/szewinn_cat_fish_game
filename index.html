@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6eee2">
+    <title>Catfish Café</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+        font-synthesis: none;
+        --ink: #293753;
+        --cream: #fffaf0;
+        --coral: #ff806c;
+        --blue: #738bd5;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 28px 16px;
+        color: var(--ink);
+        background:
+          radial-gradient(ellipse at 12% 18%, #ffe1ce 0, transparent 26rem),
+          radial-gradient(ellipse at 88% 82%, #dce5ff 0, transparent 28rem),
+          #f6eee2;
+      }
+
+      button { font: inherit; }
+
+      .game {
+        width: min(100%, 760px);
+        margin: 0 auto;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px;
+      }
+
+      .brand {
+        margin: 0;
+        font-size: clamp(1.55rem, 5vw, 2.2rem);
+        letter-spacing: -0.06em;
+      }
+
+      .brand span { color: var(--coral); }
+
+      .stats {
+        display: flex;
+        gap: 8px;
+      }
+
+      .stat {
+        min-width: 78px;
+        padding: 8px 12px;
+        border: 2px solid #29375314;
+        border-radius: 15px;
+        background: #fffaf0d9;
+        text-align: center;
+      }
+
+      .stat small {
+        display: block;
+        color: #748099;
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .stat strong { font-size: 1.1rem; }
+
+      .game-card {
+        overflow: hidden;
+        border: 3px solid #293753;
+        border-radius: 26px;
+        background: var(--cream);
+        box-shadow: 0 9px 0 #293753, 0 18px 34px #2937531b;
+      }
+
+      .playfield {
+        position: relative;
+        height: min(62vh, 470px);
+        min-height: 350px;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 100%, #d4e5e9 0 24%, transparent 25%),
+          linear-gradient(#d9f0f3 0%, #e8f5ed 70%, #b8d5d3 100%);
+        touch-action: none;
+      }
+
+      .sun {
+        position: absolute;
+        top: 28px;
+        right: 9%;
+        width: 66px;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #ffd879;
+        box-shadow: 0 0 0 12px #ffd87932;
+      }
+
+      .cloud {
+        position: absolute;
+        top: 88px;
+        left: 12%;
+        width: 82px;
+        height: 24px;
+        border-radius: 30px;
+        background: #ffffffa8;
+      }
+
+      .cloud::before, .cloud::after {
+        position: absolute;
+        bottom: 7px;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: inherit;
+        content: "";
+      }
+
+      .cloud::before { left: 13px; }
+      .cloud::after { left: 36px; width: 25px; height: 25px; }
+
+      .hint {
+        position: absolute;
+        top: 22px;
+        left: 50%;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        margin: 0;
+        padding: 8px 13px;
+        transform: translateX(-50%);
+        border-radius: 20px;
+        background: #fffaf0cc;
+        color: #596680;
+        font-size: 0.85rem;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .fish {
+        position: absolute;
+        z-index: 3;
+        top: 92px;
+        left: 50%;
+        width: 96px;
+        height: 68px;
+        padding: 0;
+        transform: translate(-50%, -50%);
+        border: 0;
+        background: transparent;
+        cursor: grab;
+        touch-action: none;
+        user-select: none;
+        filter: drop-shadow(2px 4px 0 #29375332);
+      }
+
+      .fish:active { cursor: grabbing; }
+      .fish svg { display: block; width: 100%; height: 100%; overflow: visible; }
+      .fish[hidden] { display: none; }
+      .fish-art { display: none; }
+      .fish[data-type="normal"] .fish-normal,
+      .fish[data-type="poison"] .fish-poison,
+      .fish[data-type="danger"] .fish-danger { display: inline; }
+      .fish-outline { fill: var(--fish-color); stroke: #342d31; stroke-width: 3; stroke-linejoin: round; }
+      .fish-scribble { fill: none; stroke: #21804b; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .fish-mark { fill: none; stroke: #fff0c8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .fish-eye { fill: #252b34; stroke: #fff4dc; stroke-width: 1.3; }
+      .fish-freckle { fill: #fff0c8; opacity: .8; }
+
+      .waterline {
+        position: absolute;
+        right: 0;
+        bottom: 150px;
+        left: 0;
+        height: 3px;
+        background: #ffffff8a;
+      }
+
+      .cat-row {
+        position: absolute;
+        right: 5%;
+        bottom: 0;
+        left: 5%;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: clamp(4px, 3vw, 22px);
+        height: 216px;
+        align-items: end;
+      }
+
+      .cat {
+        position: relative;
+        display: flex;
+        height: 204px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 8px 4px 11px;
+        border: 2px solid transparent;
+        border-radius: 24px 24px 0 0;
+        background: #ffffff45;
+        color: var(--ink);
+        cursor: pointer;
+        transition: background 130ms ease, transform 130ms ease, border-color 130ms ease;
+      }
+
+      .cat:hover, .cat:focus-visible, .cat.is-over {
+        transform: translateY(-5px);
+        border-color: #738bd5;
+        background: #fffaf0b8;
+        outline: none;
+      }
+
+      .cat.is-out {
+        filter: grayscale(.9);
+        opacity: .48;
+        cursor: not-allowed;
+      }
+
+      .cat.is-out:hover, .cat.is-out:focus-visible, .cat.is-out.is-over {
+        transform: none;
+        border-color: transparent;
+        background: #ffffff45;
+      }
+
+      .cat > svg {
+        width: min(100%, 132px);
+        height: 100px;
+        overflow: visible;
+      }
+
+      .cat-name {
+        margin-top: 0;
+        font-size: 0.78rem;
+        font-weight: 900;
+        letter-spacing: 0.11em;
+        text-transform: uppercase;
+      }
+
+      .cat-lives {
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+        margin-top: 1px;
+        color: #d84c56;
+        font-size: 0.85rem;
+        font-weight: 900;
+        line-height: 1;
+      }
+
+      .cat-lives small {
+        color: #68748b;
+        font-size: 0.58rem;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+
+      .life-track {
+        width: min(76%, 96px);
+        height: 5px;
+        margin-top: 4px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #29375325;
+      }
+
+      .life-fill {
+        display: block;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background: #52a66b;
+        transition: width 150ms ease, background 150ms ease;
+      }
+
+      .cat.is-low .life-fill { background: #e5674e; }
+
+      .sample-fish {
+        display: flex;
+        min-height: 23px;
+        align-items: center;
+        gap: 3px;
+        margin-top: 3px;
+        color: #596680;
+        font-size: .56rem;
+        font-weight: 900;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+
+      .sample-fish svg { width: 32px; height: 22px; overflow: visible; }
+      .sample-fish .sample-body { fill: var(--sample-color); stroke: #342d31; stroke-width: 1.7; stroke-linejoin: round; }
+      .sample-fish .sample-scribble { fill: none; stroke: #21804b; stroke-width: 1.4; stroke-linecap: round; }
+      .sample-fish .sample-detail { fill: none; stroke: #fff0c8; stroke-width: 1.5; stroke-linecap: round; }
+      .sample-fish .sample-eye { fill: #252b34; }
+
+      .cat-out {
+        position: absolute;
+        top: 43%;
+        left: 50%;
+        padding: 3px 9px;
+        transform: translate(-50%, -50%) rotate(-12deg);
+        border: 2px solid #b43e48;
+        border-radius: 5px;
+        background: #fffaf0e8;
+        color: #b43e48;
+        font-size: .8rem;
+        font-weight: 1000;
+        letter-spacing: .15em;
+      }
+
+      .cat-body { fill: #2838bd; stroke: #202c65; stroke-width: 3; stroke-linejoin: round; }
+      .cat-sketch { fill: none; stroke: #287b45; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .cat-scribble { fill: none; stroke: #5060db; stroke-width: 5; stroke-linecap: round; opacity: .8; }
+      .cat-feature { fill: none; stroke: #171f33; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .cat-eye { fill: #171f33; }
+      .cat-nose { fill: #ef837d; stroke: #171f33; stroke-width: 1.5; }
+      .cat-cheek { fill: #ef837d; opacity: .85; }
+      .cat-whisker { fill: none; stroke: #d7db9c; stroke-width: 1.5; stroke-linecap: round; }
+
+      .footer {
+        display: flex;
+        min-height: 64px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 18px;
+        background: #fffaf0;
+      }
+
+      .message {
+        margin: 0;
+        color: #68748b;
+        font-size: 0.9rem;
+        font-weight: 700;
+      }
+
+      .start-button {
+        flex: 0 0 auto;
+        padding: 10px 18px;
+        border: 0;
+        border-radius: 14px;
+        background: var(--coral);
+        box-shadow: 0 4px 0 #dc624f;
+        color: white;
+        cursor: pointer;
+        font-weight: 900;
+        transition: transform 120ms ease, box-shadow 120ms ease;
+      }
+
+      .start-button:hover { transform: translateY(-2px); box-shadow: 0 6px 0 #dc624f; }
+      .start-button:active { transform: translateY(2px); box-shadow: 0 2px 0 #dc624f; }
+
+      .overlay {
+        position: absolute;
+        z-index: 5;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        padding: 20px;
+        background: #29375373;
+        text-align: center;
+      }
+
+      .overlay[hidden] { display: none; }
+
+      .overlay-card {
+        width: min(100%, 360px);
+        padding: 26px 22px;
+        border: 3px solid var(--ink);
+        border-radius: 24px;
+        background: var(--cream);
+        box-shadow: 0 7px 0 var(--ink);
+      }
+
+      .overlay-card h2 {
+        margin: 0 0 8px;
+        font-size: 1.8rem;
+        letter-spacing: -0.05em;
+      }
+
+      .overlay-card p { margin: 0 0 18px; color: #68748b; line-height: 1.5; }
+
+      @media (max-width: 480px) {
+        body { padding: 18px 10px; }
+        .topbar { align-items: flex-start; }
+        .stats { gap: 5px; }
+        .stat { min-width: 58px; padding: 7px 8px; }
+        .stat small { font-size: 0.58rem; }
+        .playfield { height: min(66vh, 470px); min-height: 370px; }
+        .cat-row { right: 2%; left: 2%; gap: 3px; height: 210px; }
+        .cat { height: 197px; padding: 5px 2px 7px; }
+        .cat > svg { height: 92px; }
+        .footer { padding: 10px 12px; }
+        .message { font-size: 0.78rem; }
+        .start-button { padding: 9px 12px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="game">
+      <header class="topbar">
+        <h1 class="brand">Catfish <span>Café</span></h1>
+        <div class="stats" aria-label="Game stats">
+          <div class="stat"><small>Served</small><strong id="score">0</strong></div>
+          <div class="stat"><small>Time</small><strong id="time">45</strong></div>
+          <div class="stat"><small>Missed</small><strong id="misses">0 / 3</strong></div>
+        </div>
+      </header>
+
+      <section class="game-card" aria-label="Catfish Café game">
+        <div class="playfield" id="playfield">
+          <div class="sun" aria-hidden="true"></div>
+          <div class="cloud" aria-hidden="true"></div>
+          <p class="hint" id="hint">Match each fish to the cat’s sample!</p>
+          <div class="waterline" aria-hidden="true"></div>
+
+          <button class="fish" id="fish" type="button" aria-label="Fish. Drag it to a cat to serve.">
+            <svg viewBox="0 0 110 76" aria-hidden="true">
+              <g class="fish-art fish-normal">
+                <path class="fish-scribble" d="m22 38-17-17 2 37 18-12m9-22q18-20 45-7 13 7 16 21-4 17-22 22-24 8-42-5"/>
+                <path class="fish-outline" d="M27 39 8 21l3 36 20-12c14 15 43 14 60 0l11-7-11-8c-17-15-47-16-64-1Z"/>
+                <path class="fish-scribble" d="M30 40q20-18 50-8M31 45q23 14 48 3"/>
+                <path class="fish-mark" d="m48 26 10 13-9 13m12-24 8 11-7 12"/>
+                <circle class="fish-eye" cx="83" cy="35" r="4"/>
+                <circle class="fish-freckle" cx="75" cy="45" r="1.7"/>
+              </g>
+              <g class="fish-art fish-poison">
+                <path class="fish-scribble" d="m25 39-18-17 2 36 20-11m8-21q17-17 41-7 18 7 21 21-6 18-23 23-26 7-44-7"/>
+                <path class="fish-outline" d="m29 40-20-18 4 36 19-11q17 16 45 8 20-6 24-19-7-16-27-21-26-6-45 5Z"/>
+                <path class="fish-outline" d="m38 24 2-12 9 10 7-14 7 14 10-10 1 16" />
+                <path class="fish-mark" d="m47 36 6 3-6 3 6 3-6 3m16-13 6 3-6 3 6 3-6 3"/>
+                <circle class="fish-eye" cx="84" cy="36" r="4"/>
+                <circle class="fish-freckle" cx="76" cy="46" r="2"/>
+              </g>
+              <g class="fish-art fish-danger">
+                <path class="fish-scribble" d="m24 39-18-17 2 36 20-12m7-20q22-18 47-5 16 8 18 20-6 18-25 23-27 6-43-8"/>
+                <path class="fish-outline" d="m28 40-19-18 4 36 19-12q14 15 42 9 23-6 27-21-6-18-27-22-27-5-46 7Z"/>
+                <path class="fish-outline" d="m39 24-1-12 10 9 8-13 6 14 10-11 1 17m-36 24 8 10 7-8 8 9 8-12"/>
+                <path class="fish-mark" d="m46 31 7 7-6 4 7 6m14-18-7 7 6 5-7 6"/>
+                <circle class="fish-eye" cx="84" cy="36" r="4"/>
+                <path d="m80 27 9-4" fill="none" stroke="#342d31" stroke-width="2.5" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </button>
+
+          <div class="cat-row" id="cats" aria-label="Choose a cat">
+            <button class="cat" type="button" data-cat="Mochi" data-fish-type="normal">
+              <svg viewBox="0 0 120 140" aria-hidden="true">
+                <path class="cat-sketch" d="M18 127 17 83q1-12 13-21L25 16l28 28q8-5 16 0l28-28-5 48q12 11 13 29l-4 34-24 1-3-27q-13 9-27 0l-3 27Z"/>
+                <path class="cat-body" d="M21 126 20 87q0-15 13-25L27 19l26 27q7-4 15 0l26-27-5 44q13 10 14 27l-4 35-22 1-4-28q-13 9-27 0l-4 28Z"/>
+                <path class="cat-scribble" d="M34 79q-5 17 0 37m9-32q-3 18 0 38m41-40q5 17 1 37m-13-31q4 17 2 35"/>
+                <path class="cat-sketch" d="M19 93q-9 14-1 32m87-34q11 14 4 32"/>
+                <path class="cat-feature" d="M40 68q5-7 10 0m20 0q5-7 10 0m-19 9-3 4 5 1m-6 6q6 6 12 0"/>
+                <path class="cat-whisker" d="m34 81-16-3m16 7-17 3m52-7 17-3m-17 7 18 3"/>
+                <circle class="cat-nose" cx="60" cy="77" r="3"/>
+                <circle class="cat-cheek" cx="36" cy="79" r="4"/>
+                <circle class="cat-cheek" cx="84" cy="79" r="4"/>
+              </svg>
+              <span class="cat-out" hidden>OUT</span>
+              <span class="cat-name">Mochi</span>
+              <span class="cat-lives"><span aria-hidden="true">♥</span><strong class="cat-life-count">10</strong><small>life</small></span>
+              <span class="life-track" role="progressbar" aria-label="Mochi life" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10"><span class="life-fill"></span></span>
+              <span class="sample-fish" aria-label="Mochi eats normal fish" style="--sample-color: #ee5b83">
+                <svg viewBox="0 0 40 24" aria-hidden="true">
+                  <path class="sample-scribble" d="m8 12-6-7 1 15 7-5m1-8q10-8 20 1m-20 7q11 7 20 1"/>
+                  <path class="sample-body" d="m9 12-7-7 1 15 8-5q10 8 21-1-11-10-22-2Z"/>
+                  <path class="sample-detail" d="m16 8 4 4-4 4"/>
+                  <circle class="sample-eye" cx="28" cy="10" r="1.5"/>
+                </svg>
+                <span>Normal</span>
+              </span>
+            </button>
+            <button class="cat" type="button" data-cat="Nori" data-fish-type="poison">
+              <svg viewBox="0 0 120 140" aria-hidden="true">
+                <path class="cat-sketch" d="M17 128 19 85q1-12 13-22L20 21l32 23q8-4 16 0l31-24-9 48q13 10 13 28l-5 32-23-1-3-27q-12 9-26 1l-5 27Z"/>
+                <path class="cat-body" d="M20 126 22 87q1-15 13-25L23 24l29 23q8-5 16 0l28-21-8 44q12 10 13 27l-5 30-22-1-3-28q-13 8-27 0l-5 28Z"/>
+                <path class="cat-scribble" d="M34 79q-4 17 0 37m10-34q-3 18 0 38m40-40q4 17 1 37m-13-31q4 17 2 35"/>
+                <path class="cat-sketch" d="M22 92q-9 14-2 32m85-33q10 15 3 33"/>
+                <path class="cat-feature" d="M39 69q5 5 10 0m22 0q5 5 10 0m-22 8-3 4 5 1m-6 6q7 6 14 0"/>
+                <path class="cat-whisker" d="m34 81-16-3m16 7-17 3m52-7 17-3m-17 7 18 3"/>
+                <circle class="cat-nose" cx="60" cy="77" r="3"/>
+                <circle class="cat-cheek" cx="36" cy="80" r="4"/>
+                <circle class="cat-cheek" cx="84" cy="80" r="4"/>
+                <path class="cat-scribble" d="m48 36 8 4m15-3 8-4"/>
+              </svg>
+              <span class="cat-out" hidden>OUT</span>
+              <span class="cat-name">Nori</span>
+              <span class="cat-lives"><span aria-hidden="true">♥</span><strong class="cat-life-count">10</strong><small>life</small></span>
+              <span class="life-track" role="progressbar" aria-label="Nori life" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10"><span class="life-fill"></span></span>
+              <span class="sample-fish" aria-label="Nori eats poison fish" style="--sample-color: #e84b42">
+                <svg viewBox="0 0 40 24" aria-hidden="true">
+                  <path class="sample-scribble" d="m8 13-6-7 1 15 7-6m1-8q10-7 20 1m-20 8q12 6 21 0"/>
+                  <path class="sample-body" d="m9 13-7-7 1 15 8-6q10 7 21-1-10-9-22-1Zm4-5 1-5 4 4 4-5 2 6 5-4v7Z"/>
+                  <path class="sample-detail" d="m15 11 2 1-2 2 2 1"/>
+                  <circle class="sample-eye" cx="28" cy="10" r="1.5"/>
+                </svg>
+                <span>Poison</span>
+              </span>
+            </button>
+            <button class="cat" type="button" data-cat="Pip" data-fish-type="danger">
+              <svg viewBox="0 0 120 140" aria-hidden="true">
+                <path class="cat-sketch" d="M18 127 16 86q2-13 14-24L27 19l26 26q7-5 15 0l31-26-7 48q13 10 13 29l-5 31-24-1-3-28q-13 9-27 0l-4 28Z"/>
+                <path class="cat-body" d="M21 126 19 88q1-15 13-26L29 22l24 26q8-5 16 0l28-24-6 45q13 10 13 28l-5 29-22-1-3-27q-13 9-27 0l-4 27Z"/>
+                <path class="cat-scribble" d="M33 80q-4 16 0 36m10-33q-3 19 0 39m42-40q4 17 1 36m-13-31q4 18 2 36"/>
+                <path class="cat-sketch" d="M19 94q-9 13-1 31m87-33q11 15 3 33"/>
+                <path class="cat-feature" d="M39 68q5-7 10 0m22 0q5-7 10 0m-22 9-3 4 5 1m-6 6q7 5 14 0"/>
+                <path class="cat-whisker" d="m34 81-16-3m16 7-17 3m52-7 17-3m-17 7 18 3"/>
+                <circle class="cat-nose" cx="60" cy="77" r="3"/>
+                <circle class="cat-cheek" cx="36" cy="79" r="4"/>
+                <circle class="cat-cheek" cx="84" cy="79" r="4"/>
+              </svg>
+              <span class="cat-out" hidden>OUT</span>
+              <span class="cat-name">Pip</span>
+              <span class="cat-lives"><span aria-hidden="true">♥</span><strong class="cat-life-count">10</strong><small>life</small></span>
+              <span class="life-track" role="progressbar" aria-label="Pip life" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10"><span class="life-fill"></span></span>
+              <span class="sample-fish" aria-label="Pip eats dangerous fish" style="--sample-color: #df4748">
+                <svg viewBox="0 0 40 24" aria-hidden="true">
+                  <path class="sample-scribble" d="m8 12-6-7 1 15 7-5m1-8q11-8 20 1m-20 7q10 7 20 1"/>
+                  <path class="sample-body" d="m9 12-7-7 1 15 8-5q10 8 21-1-10-9-21-2Zm4-3-1-5 5 3 3-5 2 6 5-4 1 7m-14 8 4 4 3-4 4 4 3-5"/>
+                  <path class="sample-detail" d="m15 8 3 4-3 4"/>
+                  <circle class="sample-eye" cx="28" cy="10" r="1.5"/>
+                </svg>
+                <span>Danger</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="overlay" id="overlay">
+            <div class="overlay-card">
+              <h2 id="overlay-title">Ready, kitty?</h2>
+              <p id="overlay-copy">Match each fish to its cat. Correct fish add life; wrong fish take life away!</p>
+              <button class="start-button" id="overlay-button" type="button">Let’s play!</button>
+            </div>
+          </div>
+        </div>
+        <footer class="footer">
+          <p class="message" id="message" aria-live="polite">Each cat starts with 10 life points. Match the fish!</p>
+          <button class="start-button" id="start-button" type="button">Start game</button>
+        </footer>
+      </section>
+    </main>
+
+    <script>
+      (() => {
+        const playfield = document.querySelector("#playfield");
+        const fish = document.querySelector("#fish");
+        const cats = [...document.querySelectorAll(".cat")];
+        const scoreLabel = document.querySelector("#score");
+        const timeLabel = document.querySelector("#time");
+        const missesLabel = document.querySelector("#misses");
+        const hint = document.querySelector("#hint");
+        const message = document.querySelector("#message");
+        const overlay = document.querySelector("#overlay");
+        const overlayTitle = document.querySelector("#overlay-title");
+        const overlayCopy = document.querySelector("#overlay-copy");
+        const overlayButton = document.querySelector("#overlay-button");
+        const startButton = document.querySelector("#start-button");
+
+        const fishVariants = [
+          { type: "normal", name: "Normal fish", colors: ["#ee4266", "#f06b8c", "#ee9147"] },
+          { type: "poison", name: "Poison fish", colors: ["#e84b42", "#ed813a"] },
+          { type: "danger", name: "Dangerous fish", colors: ["#ee5b9c", "#df4748"] }
+        ];
+        const catLives = new Map(cats.map((cat) => [cat, 10]));
+        const state = {
+          active: false,
+          score: 0,
+          misses: 0,
+          timeLeft: 45,
+          fishY: 0,
+          dragging: false,
+          dragOffsetY: 0,
+          lastTime: 0,
+          spawnTimer: 0,
+          animationFrame: 0,
+          timerInterval: 0
+        };
+
+        function positionFish(y) {
+          state.fishY = y;
+          fish.style.top = `${y}px`;
+        }
+
+        function spawnFish() {
+          const variant = fishVariants[Math.floor(Math.random() * fishVariants.length)];
+          fish.dataset.type = variant.type;
+          fish.style.setProperty("--fish-color", variant.colors[Math.floor(Math.random() * variant.colors.length)]);
+          fish.setAttribute("aria-label", `${variant.name}. Drag it to a cat to serve.`);
+          fish.style.left = `${18 + Math.random() * 64}%`;
+          fish.hidden = false;
+          positionFish(96);
+        }
+
+        function updateStats() {
+          scoreLabel.textContent = String(state.score);
+          timeLabel.textContent = String(state.timeLeft);
+          missesLabel.textContent = `${state.misses} / 3`;
+        }
+
+        function updateCatLives() {
+          cats.forEach((cat) => {
+            const lives = catLives.get(cat);
+            const out = lives <= 0;
+            cat.querySelector(".cat-life-count").textContent = String(lives);
+            cat.querySelector(".life-fill").style.width = `${Math.min(lives, 10) * 10}%`;
+            cat.querySelector(".life-track").setAttribute("aria-valuemax", String(Math.max(lives, 10)));
+            cat.querySelector(".life-track").setAttribute("aria-valuenow", String(lives));
+            cat.querySelector(".cat-out").hidden = !out;
+            cat.classList.toggle("is-out", out);
+            cat.classList.toggle("is-low", lives > 0 && lives <= 3);
+            cat.disabled = out;
+            const fishName = fishVariants.find((variant) => variant.type === cat.dataset.fishType).name;
+            cat.setAttribute(
+              "aria-label",
+              `${cat.dataset.cat}. Sample: ${fishName}. ${lives} life points remaining.`
+            );
+          });
+        }
+
+        function finishGame(reason) {
+          state.active = false;
+          cancelAnimationFrame(state.animationFrame);
+          clearInterval(state.timerInterval);
+          fish.hidden = true;
+          const allCatsOut = reason === "cats";
+          overlayTitle.textContent = allCatsOut
+            ? "All cats are out!"
+            : reason === "misses" ? "Too many fish got away!" : "Time's up!";
+          overlayCopy.textContent = `You served ${state.score} fish and missed ${state.misses}. Want to play again?`;
+          overlayButton.textContent = "Play again";
+          overlay.hidden = false;
+          hint.textContent = "Ready for another round?";
+          message.textContent = allCatsOut ? "The cats ran out of life." : "Give it another try!";
+          startButton.textContent = "Play again";
+        }
+
+        function startGame() {
+          cancelAnimationFrame(state.animationFrame);
+          clearInterval(state.timerInterval);
+          state.active = true;
+          state.score = 0;
+          state.misses = 0;
+          state.timeLeft = 45;
+          cats.forEach((cat) => catLives.set(cat, 10));
+          state.dragging = false;
+          state.lastTime = 0;
+          state.spawnTimer = 0;
+          updateStats();
+          updateCatLives();
+          overlay.hidden = true;
+          hint.textContent = "Match each fish to the cat’s sample!";
+          message.textContent = "Quick paws! The fish are swimming away.";
+          startButton.textContent = "Restart";
+          spawnFish();
+          state.timerInterval = window.setInterval(() => {
+            if (!state.active) return;
+            state.timeLeft -= 1;
+            updateStats();
+            if (state.timeLeft <= 0) finishGame("time");
+          }, 1000);
+          state.animationFrame = requestAnimationFrame(tick);
+        }
+
+        function tick(timestamp) {
+          if (!state.active) return;
+          if (state.lastTime) {
+            const delta = Math.min((timestamp - state.lastTime) / 1000, 0.05);
+            if (fish.hidden) {
+              state.spawnTimer += delta;
+              if (state.spawnTimer >= 0.55) {
+                state.spawnTimer = 0;
+                spawnFish();
+              }
+            } else if (!state.dragging) {
+              positionFish(state.fishY + delta * 80);
+              if (state.fishY > playfield.clientHeight - 190) {
+                state.misses += 1;
+                updateStats();
+                fish.hidden = true;
+                state.spawnTimer = 0;
+                message.textContent = "Oh no, that one got away!";
+                if (state.misses >= 3) {
+                  finishGame("misses");
+                  return;
+                }
+              }
+            }
+          }
+          state.lastTime = timestamp;
+          state.animationFrame = requestAnimationFrame(tick);
+        }
+
+        function catAtPoint(x, y) {
+          return cats.find((cat) => {
+            if (cat.disabled) return false;
+            const rect = cat.getBoundingClientRect();
+            return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+          });
+        }
+
+        function serveFish(cat) {
+          if (!state.active || fish.hidden || cat.disabled) return;
+          const fishType = fish.dataset.type;
+          const correct = cat.dataset.fishType === fishType;
+          const lives = catLives.get(cat) + (correct ? 1 : -1);
+          catLives.set(cat, lives);
+          state.score += 1;
+          updateStats();
+          updateCatLives();
+          fish.hidden = true;
+          state.spawnTimer = 0;
+          if (lives <= 0) {
+            message.textContent = `${cat.dataset.cat} is out of the game!`;
+          } else if (correct) {
+            message.textContent = `${cat.dataset.cat} got the right fish! +1 life`;
+          } else {
+            message.textContent = `Wrong fish for ${cat.dataset.cat}! -1 life`;
+          }
+          if (cats.every((candidate) => candidate.disabled)) finishGame("cats");
+        }
+
+        fish.addEventListener("pointerdown", (event) => {
+          if (!state.active || fish.hidden) return;
+          state.dragging = true;
+          fish.setPointerCapture(event.pointerId);
+          const rect = fish.getBoundingClientRect();
+          state.dragOffsetY = event.clientY - (rect.top + rect.height / 2);
+          fish.style.left = `${event.clientX - playfield.getBoundingClientRect().left}px`;
+          fish.style.transform = "translate(-50%, -50%) scale(1.08)";
+          event.preventDefault();
+        });
+
+        fish.addEventListener("pointermove", (event) => {
+          if (!state.dragging) return;
+          const fieldRect = playfield.getBoundingClientRect();
+          fish.style.left = `${event.clientX - fieldRect.left}px`;
+          positionFish(event.clientY - fieldRect.top - state.dragOffsetY);
+          cats.forEach((cat) => cat.classList.toggle("is-over", catAtPoint(event.clientX, event.clientY) === cat));
+        });
+
+        function endDrag(event) {
+          if (!state.dragging) return;
+          state.dragging = false;
+          fish.style.transform = "translate(-50%, -50%)";
+          cats.forEach((cat) => cat.classList.remove("is-over"));
+          const target = catAtPoint(event.clientX, event.clientY);
+          if (target) {
+            serveFish(target);
+          } else {
+            fish.style.left = `${Math.max(12, Math.min(88, (event.clientX - playfield.getBoundingClientRect().left) / playfield.clientWidth * 100))}%`;
+            message.textContent = "Drop the fish right on a cat!";
+          }
+        }
+
+        fish.addEventListener("pointerup", endDrag);
+        fish.addEventListener("pointercancel", endDrag);
+        cats.forEach((cat) => cat.addEventListener("click", () => {
+          if (state.active && !fish.hidden) serveFish(cat);
+        }));
+        overlayButton.addEventListener("click", startGame);
+        startButton.addEventListener("click", startGame);
+      })();
+    </script>
+  </body>
+</html>
